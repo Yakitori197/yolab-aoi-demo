@@ -30,12 +30,23 @@ def golden(product):
     return np.where(mask, surface, 31 + x / 100 + y / 150).astype(np.uint8)
 
 
-def sample(base, kind, rng):
+def sample(base, kind, rng, *, contrast_range=(18, 86)):
     image = base.astype(np.float32)
     material = (base > 65).astype(np.uint8)
     distance = cv2.distanceTransform(material, cv2.DIST_L2, 5)
     mark = np.zeros_like(base)
-    if kind != "ok":
+    if kind == "ok":
+        # 允收表面痕跡不屬於瑕疵，真值遮罩維持空白。
+        ys, xs = np.where(distance > 10)
+        idx = rng.integers(len(xs))
+        x, y = int(xs[idx]), int(ys[idx])
+        trace = np.zeros_like(base)
+        if rng.random() < 0.5:
+            cv2.line(trace, (x - 5, y), (x + 5, y + 2), 1, 1)
+        else:
+            cv2.circle(trace, (x, y), 2, 1, -1)
+        image[trace > 0] -= rng.uniform(9, 22)
+    else:
         candidates = (distance > 0) & (distance <= 1) if kind == "chip" else distance > 18
         ys, xs = np.where(candidates)
         idx = rng.integers(len(xs))
@@ -50,7 +61,7 @@ def sample(base, kind, rng):
         if kind == "chip":
             image[marked] = 33
         else:
-            contrast = rng.uniform(30, 86)
+            contrast = rng.uniform(*contrast_range)
             image[marked] += contrast if kind == "pit" and rng.random() < 0.5 else -contrast
     image *= rng.uniform(0.94, 1.06)
     image += rng.uniform(-10, 10) + rng.normal(0, rng.uniform(1, 4), image.shape)
@@ -74,13 +85,17 @@ def generate(root, seed=SEED):
             for k, kind in enumerate(KINDS):
                 for i in range(count):
                     rng = np.random.default_rng([seed, p, s, k, i])
-                    image, _ = sample(base, kind, rng)
+                    image, mask = sample(base, kind, rng)
                     path = Path(split, product, f"{kind}-{i:03}.png")
                     write_png(root / path, image)
-                    rows.append((split, product, kind, path.as_posix()))
+                    mask_path = ""
+                    if kind != "ok":
+                        mask_path = (Path("masks") / path).as_posix()
+                        write_png(root / mask_path, mask * 255)
+                    rows.append((split, product, kind, path.as_posix(), mask_path))
     with (root / "manifest.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file)
-        writer.writerow(("split", "product", "kind", "path"))
+        writer.writerow(("split", "product", "kind", "path", "mask_path"))
         writer.writerows(rows)
     print(f"seed={seed} images={len(rows)}")
 
