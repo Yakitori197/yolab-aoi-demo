@@ -1,0 +1,13 @@
+[RING-042]
+difference = 23
+min_area = 9
+scratch_ratio = 3.0
+edge_distance = 4
+opening = 3
+
+[BUSH-018]
+difference = 25
+min_area = 10
+scratch_ratio = 3.4
+edge_distance = 4
+opening = 3
