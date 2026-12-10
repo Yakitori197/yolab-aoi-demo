@@ -31,7 +31,9 @@ async function inspect(label, url, options) {
   $("verdict").className = "";
   $("verdict").textContent = "…";
   $("boxed").getContext("2d").clearRect(0,0,256,256);
-  $("overlay").removeAttribute("src");
+  const overlay = $("overlay");
+  overlay.hidden = true;
+  overlay.removeAttribute("src");
   $("elapsed").textContent = $("count").textContent = "—";
   $("defects").replaceChildren();
   try {
@@ -58,7 +60,10 @@ async function inspect(label, url, options) {
       $("defects").append(row);
     });
     if (!data.defects.length) $("defects").textContent = "未檢出超過門檻的瑕疵區塊。";
-    $("overlay").src = data.overlay;
+    overlay.src = data.overlay;
+    await overlay.decode();
+    if (ticket !== revision) return;
+    overlay.hidden = false;
     $("verdict").textContent = data.verdict;
     $("verdict").className = data.verdict.toLowerCase();
     $("elapsed").textContent = data.ms.toFixed(2)+" ms";

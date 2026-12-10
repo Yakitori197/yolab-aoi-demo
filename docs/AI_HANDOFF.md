@@ -75,3 +75,9 @@ Windows／Ubuntu 的 GitHub Actions 已配置 pytest、生成資料及輸出評�
 5. **埠與就緒訊息**。啟動器先檢查迴送位址 8765 是否可綁定，成功後才準備環境，並等本次 Uvicorn 確認開始監聽後才印出開啟網址。乾淨 clone 先以測試 socket 佔用同一埠，實跑 `python scripts/demo.py` 得中文佔用提示、非零退出，無網址且尚無 venv。釋放測試 socket 後再執行同一指令，成功建立環境、生成影像並啟動。日誌順序為應用啟動完成、Uvicorn 開始監聽、印出開啟網址。完成瀏覽器操作後按 Enter，程序退出 0，埠已釋放。
 
 **重跑結果**。專案 venv 執行 `python -m pytest` 得 30 passed in 18.60s。`python -m aoi.evaluate --root data/demo --output data/r2-metrics.md` 完成全部 192 張，TN 48、FP 0、FN 14、TP 130；三類定位與分類命中 37、39、48（各 48 張）。中位數 2.322 ms，P95 2.713 ms。逐行比對 docs/metrics.md，僅耗時不同，README 引用數字仍一致。遠端 Windows／Ubuntu 為僅 CI，未驗證。
+
+## M2 複驗小修
+
+2026-12-10，m2-review-2 已通過複驗。依複驗報告待修第 1 項，熱點圖在初始畫面與每次檢測開始時隱藏，僅在本次請求的疊圖成功解碼後顯示。錯誤時保留中文訊息。
+
+隔離 Chrome 實測上傳 256 × 256 全灰 PNG。等待回應期間熱點圖已隱藏，收到 422 後顯示樣板不符訊息；熱點圖的計算樣式為 display: none，沒有顯示框、破圖圖示或替代文字。點選內建「刮痕」後，錯誤訊息消失，熱點圖重新顯示且解碼尺寸為 256 × 256，瀏覽器未回報 JavaScript 錯誤。專案 venv 執行 `python -m pytest` 得 `30 passed in 19.36s`。公開前版本標籤為 m2-final，遠端 CI 僅 CI，未驗證。

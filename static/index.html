@@ -10,7 +10,7 @@
 <div class="upload"><label class="filebtn" for="file">↑　上傳影像</label><input id="file" type="file" accept="image/png,image/jpeg"><small>PNG／JPEG · 256 × 256 px<br>檔案上限 5 MiB</small></div></aside>
 <div class="inspection"><div class="resulthead"><div><span class="label">檢測結果</span><h2 id="filename">讀取中…</h2></div><strong id="verdict" aria-live="polite">…</strong></div>
 <div class="views"><figure><figcaption>瑕疵定位</figcaption><div class="screen"><canvas id="boxed" width="256" height="256" aria-label="待測工件與瑕疵框"></canvas></div></figure>
-<figure><figcaption>差異熱點 <small>低 <i></i> 高</small></figcaption><div class="screen"><img id="overlay" alt="待測工件差異熱點疊圖"></div></figure></div>
+<figure><figcaption>差異熱點 <small>低 <i></i> 高</small></figcaption><div class="screen"><img id="overlay" hidden alt="待測工件差異熱點疊圖"></div></figure></div>
 <div class="readout"><span>判定時間 <b id="elapsed">—</b></span><span>瑕疵區塊 <b id="count">—</b></span></div>
 <h3>瑕疵明細</h3><div id="defects"></div></div></div></section>
 <section id="batch" hidden><div class="heading"><div><h1>批次檢測</h1><p>檢查兩款產品的 24 張固定樣本，逐張核對判定與合成真值。</p></div><button id="run">執行批次檢測</button></div>
