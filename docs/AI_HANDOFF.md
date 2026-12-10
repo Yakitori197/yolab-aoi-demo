@@ -90,3 +90,13 @@ Windows／Ubuntu 的 GitHub Actions 已配置 pytest、生成資料及輸出評�
 - 新增子行程回歸測試，使用暫存資料與 PYTHONIOENCODING=cp1252 執行完整評估指令，核對結束碼、UTF-8 中文標題及 stdout 與檔案的逐行內容。actions/checkout 和 actions/setup-python 均升至 v6，官方 action.yml 宣告使用 node24。
 - 本機 Windows 執行 python -m pytest，結果為 31 passed in 24.69s。另設 PYTHONIOENCODING=cp1252，以管線執行 python -m aoi.evaluate --output data/ci-check.md，退出 0；輸出「合成影像測試集評估」，192 張中 NG 偵出 130/144、OK 誤判 0/48，中位數 2.903 ms、P95 4.020 ms。已核對中文輸出與報告一致，並測過同一編碼下的單張 NG JSON 和啟動器中文埠佔用提示。
 - 修訂標籤為 m2-ci-fix。新版本 Windows／Ubuntu 的遠端 CI 結果待 Claude Code 獨立確認。
+
+## 專案狀態 · 2026-12-10
+
+M1 核心與 M2 Demo 均已通過 Claude Code 驗收，待修項目已全數結案。前文「僅 CI，未驗證」記錄的是各次交接當時的狀態，最終 CI 結論以本段為準。
+
+Claude Code 已確認提交 `910d325` 的兩次 GitHub Actions 執行皆成功：main 的 run 48505156199，以及 m2-ci-fix 的 run 48505155388。兩次執行的 Windows 與 Ubuntu job 均完成依賴安裝、pytest、資料生成及評估；四個 check run 的 annotations 均為 0。
+
+已發布標籤：`m1-review-1`、`m1-review-2`、`m2-demo`、`m2-review-2`、`m2-final`、`m2-ci-fix`。
+
+延後項目為「送到工單系統」串接，以及使用客戶真實產線影像調校樣板與判定門檻。
