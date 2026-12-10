@@ -34,3 +34,32 @@
 依 README 在 Windows 乾淨 clone 建立 venv、安裝鎖定依賴、執行生成、單張檢測、pytest 與評估。生成命令輸出 seed=4218 images=416，單張範例判為 NG、scratch，框 [65, 96, 21, 5]。原目錄 20 passed in 15.11s，乾淨 clone 20 passed in 16.22s，含兩次生成的 731 個檔案雜湊一致。原目錄推論中位數 2.719 ms、P95 3.674 ms；乾淨 clone 中位數 2.586 ms、P95 3.040 ms。換 seed 可用 README 的 --root、--seed 與 --output 選項重跑。
 
 真實產線和遠端 CI 未驗證。M2 待 M1 通過後開始。
+
+## M2 Demo 交付 · 2026-12-10
+
+M1 複驗通過，待修項目為無。M2 交付標籤為 m2-demo，等待 Claude Code 獨立驗收。
+
+- 單張檢測可切換墊圈與軸套、選範例、上傳 PNG 或 JPEG。畫面並列原圖定位框與差異熱點，框號對應種類、像素面積、座標及尺寸。上傳採串流檔案內容，限制 5 MiB 並核對實際圖片格式與 256 × 256 尺寸。
+- 批次從預設測試集依兩個產品、四個真值種類、每類三個固定索引取 24 張，逐張呼叫 M1 檢測器。系統判定與真值分列，漏判附弱瑕疵說明。
+- 一鍵腳本建立或沿用 venv、依鎖定版本安裝、生成 data/demo，執行 python -m uvicorn 並綁本機迴送位址。第一次乾淨副本測試發現原啟動方式停在開始監聽前，已將終端輸入與伺服器分到不同程序，以下紀錄來自修正後的新副本。
+- README 第一屏引用完整測試集報告及兩張實拍畫面。docs/screenshots 共三張桌面截圖，包含墊圈 NG、軸套上傳 OK 和批次結果。產線版採同一 GitHub 擁有者下的相對連結，已核對目標 repo 網頁可讀。MIT 授權及原始商標沿用 M1。
+
+### 本機測試與統計
+
+Windows、Python 3.12.0。以下命令使用展示 venv 的 Python。
+- 原工作目錄執行 `python -m pytest`，25 passed in 16.80s。含可解碼的 JPEG 正常件、PNG 瑕疵件、偽裝成 PNG 的不支援格式、超過 5 MiB、批次良率及漏判標記。
+- 執行 `python -m aoi.generate --root data/demo` 輸出 seed=4218 images=416。`python -m aoi.evaluate --root data/demo --output data/demo/metrics.md` 得 TN 48、FP 0、FN 14、TP 130。刮痕、凹點／異物、缺角的定位與分類同時命中 37、39、48 張（各 48 張）。單張中位數 2.585 ms、P95 3.028 ms。
+- 乾淨副本重跑 pytest 為 25 passed in 53.19s。評估輸出至 data/m2-metrics.md，與 docs/metrics.md 逐行核對，僅時間不同，中位數 2.715 ms、P95 3.045 ms。
+
+### 乾淨 clone 與瀏覽器操作
+
+以 git clone --no-local 建立全新副本，確認工作樹乾淨且尚無 venv，實跑 `python scripts/demo.py`。腳本安裝鎖版依賴、生成 416 張影像，啟動後 API 與首頁可讀。
+
+1. 隔離 Chrome 實際操作單張頁，墊圈刮痕判 NG、軸套正常範例與上傳的軸套正常件均判 OK。用檔案選擇器上傳不支援格式及超限檔案，分別看到包含「PNG 或 JPEG」及「超過 5 MiB」的中文訊息。
+2. 點「執行批次檢測」得到 24 張縮圖、8 張 OK、16 筆 NG、判定良率 33.3%。其中 2 張真值為 NG 卻判為 OK，均顯示漏判。固定展示子集的比例與完整測試集的 NG 偵出率分開呈現。
+3. 實測 1280、1024、375 px，單張與批次結果頁均無橫向溢位。商標連回首頁、YoLab 計算字色為黑色、favicon 使用原 PNG。未觀察到非預期瀏覽器錯誤。
+4. 按 Enter 後程序退出 0 且埠已釋放。沿用 venv 再啟動，送出 Ctrl+C 後 Uvicorn 記錄 Application shutdown complete，終端回傳中斷狀態 1，埠已釋放。
+
+### 限制與延後項目
+
+Windows／Ubuntu 的 GitHub Actions 已配置 pytest、生成資料及輸出評估至 runner 暫存目錄。**僅 CI，未驗證**。真實產線影像仍須另行調校。選配工單串接延後，詳見 PLAN.md。
