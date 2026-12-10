@@ -1,6 +1,7 @@
 """本機展示介面。檢測只讀產品樣板與待測像素。"""
 import base64
 import io
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import cv2
@@ -25,14 +26,22 @@ def png_uri(image):
 
 
 def create_app(data):
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     detectors = {}
+
+    @asynccontextmanager
+    async def lifespan(app):
+        for product in PRODUCTS:
+            template = read_image(data / "golden" / f"{product}.png")
+            unit = Detector(template, rules(product))
+            unit.inspect(template)
+            detectors[product] = unit
+        yield
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
     def detector(product):
         if product not in PRODUCTS:
             raise HTTPException(404, "找不到這個產品")
-        if product not in detectors:
-            detectors[product] = Detector(read_image(data / "golden" / f"{product}.png"), rules(product))
         return detectors[product]
 
     def example(key):
@@ -91,7 +100,10 @@ def create_app(data):
             rows.append(dict(id=key, product=product, truth=kind, file=name, **result,
                              missed=kind != "ok" and result["verdict"] == "OK"))
         ok = sum(row["verdict"] == "OK" for row in rows)
-        return dict(rows=rows, total=len(rows), ok=ok, yield_percent=100 * ok / len(rows))
+        normal = sum(row["truth"] == "ok" for row in rows)
+        matched = sum((row["truth"] == "ok") == (row["verdict"] == "OK") for row in rows)
+        return dict(rows=rows, total=len(rows), ok=ok, yield_percent=100 * ok / len(rows),
+                    matched=matched, truth_ok=normal, truth_ng=len(rows) - normal)
 
     @app.get("/")
     @app.get("/batch")

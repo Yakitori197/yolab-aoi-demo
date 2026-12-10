@@ -108,9 +108,11 @@ $("run").onclick = async () => {
   $("run").textContent = "檢測中…";
   try {
     const data = await api("/api/batch",{method:"POST"});
-    $("summary").replaceChildren(summary("判定良率（OK／總數）",data.yield_percent.toFixed(1)+"%"),
-      summary("判定 OK",data.ok+" / "+data.total),summary("判定 NG",data.total-data.ok),
-      summary("已知漏判",data.rows.filter(r => r.missed).length));
+    const yieldStat = summary("判定良率（OK／總數）",data.yield_percent.toFixed(1)+"%");
+    yieldStat.append(node("small","本批樣本刻意多放瑕疵件，良率不代表產線水準。"));
+    $("summary").replaceChildren(summary("判定與真值相符",data.matched+"／"+data.total),
+      summary("樣本組成（刻意多放瑕疵件）","正常件 "+data.truth_ok+"、瑕疵件 "+data.truth_ng),
+      summary("已知漏判",data.rows.filter(r => r.missed).length), yieldStat);
     $("nglist").replaceChildren();
     $("tiles").replaceChildren();
     for (const r of data.rows) {

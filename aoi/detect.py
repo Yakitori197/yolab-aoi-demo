@@ -35,6 +35,9 @@ def read_image(path):
     return image
 
 
+MISMATCH = "影像和所選產品樣板不符，請確認產品與取像位置。"
+
+
 class Detector:
     def __init__(self, reference, settings):
         self.base = reference.astype(np.float32)
@@ -49,7 +52,9 @@ class Detector:
         if image.shape != self.base.shape or image.dtype != np.uint8:
             raise ValueError("請提供與樣板相同尺寸的 8 位元灰階影像")
         observed = image.astype(np.float32)
-        (dx, dy), _ = cv2.phaseCorrelate(self.base, observed)
+        (dx, dy), response = cv2.phaseCorrelate(self.base, observed)
+        if response < 0.35:
+            raise ValueError(MISMATCH)
         shift = np.float32([[1, 0, round(dx)], [0, 1, round(dy)]])
         size = image.shape[::-1]
         aligned = cv2.warpAffine(self.base, shift, size, borderMode=cv2.BORDER_REPLICATE)
@@ -57,11 +62,13 @@ class Detector:
         # 以背景和工件中位數校正光源增益及偏移，避免少量瑕疵主導校正。
         surface = depth > 2
         if not surface.any() or surface.all():
-            raise ValueError("無法對位至產品樣板")
+            raise ValueError(MISMATCH)
         background = depth == 0
         dark = np.median(observed[background])
         ref_dark = np.median(aligned[background])
         gain = (np.median(observed[surface]) - dark) / (np.median(aligned[surface]) - ref_dark)
+        if not 0.5 <= gain <= 2:
+            raise ValueError(MISMATCH)
         delta = np.abs(observed - ((aligned - ref_dark) * gain + dark))
         heat = np.clip(delta, 0, 255).astype(np.uint8)
         binary = ((heat >= self.settings["difference"]) & (depth > 0)).astype(np.uint8)

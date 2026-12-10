@@ -1,6 +1,7 @@
 """建立執行環境並啟動本機展示。"""
 import os
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -9,11 +10,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def port_available():
+    with socket.socket() as probe:
+        if os.name == "nt":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            probe.bind(("127.0.0.1", 8765))
+        except OSError:
+            return False
+    return True
+
+
 def run_server(python):
     windows = os.name == "nt"
     child = subprocess.Popen(
-        [python, "-m", "uvicorn", "aoi.web:app", "--host", "127.0.0.1", "--port", "8765"],
-        stdin=subprocess.DEVNULL,
+        [python, "-m", "uvicorn", "aoi.web:app", "--host", "127.0.0.1", "--port", "8765", "--no-use-colors"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, errors="replace",
         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0,
     )
     stop = threading.Event()
@@ -26,8 +39,16 @@ def run_server(python):
         except (OSError, ValueError):
             pass
 
+    def relay_log():
+        # Uvicorn 在完成應用暖機且成功監聽後才輸出這一行。
+        for line in child.stdout:
+            print(line, end="", flush=True)
+            if "Uvicorn running on http://127.0.0.1:8765" in line:
+                print("開啟 http://127.0.0.1:8765　按 Enter 或 Ctrl+C 結束。", flush=True)
+
+    logger = threading.Thread(target=relay_log)
+    logger.start()
     threading.Thread(target=watch_enter, daemon=True).start()
-    print("開啟 http://127.0.0.1:8765　按 Enter 或 Ctrl+C 結束。", flush=True)
     try:
         while child.poll() is None:
             if stop.wait(0.2):
@@ -44,11 +65,15 @@ def run_server(python):
             except (OSError, subprocess.TimeoutExpired):
                 child.terminate()
                 child.wait()
+        logger.join()
     return 0
 
 
 def main():
     os.chdir(ROOT)
+    if not port_available():
+        print("無法啟動：本機埠 8765 已被其他程式佔用或無法使用，請釋放後重試。", flush=True)
+        return 1
     python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if not python.exists():
         subprocess.run([sys.executable, "-m", "venv", ".venv"], check=True)
