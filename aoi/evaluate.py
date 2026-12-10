@@ -1,4 +1,5 @@
 import argparse
+import sys
 import csv
 import platform
 from collections import Counter
@@ -81,6 +82,8 @@ def evaluate(root, output):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path("data"))
     parser.add_argument("--output", type=Path, default=Path("docs/metrics.md"))

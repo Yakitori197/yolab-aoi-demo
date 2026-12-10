@@ -1,4 +1,5 @@
 import argparse
+import sys
 import json
 import time
 import tomllib
@@ -96,6 +97,8 @@ class Detector:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser()
     parser.add_argument("product")
     parser.add_argument("image", type=Path)

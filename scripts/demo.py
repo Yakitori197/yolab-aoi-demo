@@ -26,7 +26,8 @@ def run_server(python):
     child = subprocess.Popen(
         [python, "-m", "uvicorn", "aoi.web:app", "--host", "127.0.0.1", "--port", "8765", "--no-use-colors"],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, errors="replace",
+        encoding="utf-8", errors="replace",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0,
     )
     stop = threading.Event()
@@ -84,6 +85,8 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     try:
         sys.exit(main())
     except KeyboardInterrupt:

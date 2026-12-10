@@ -81,3 +81,12 @@ Windows／Ubuntu 的 GitHub Actions 已配置 pytest、生成資料及輸出評�
 2026-12-10，m2-review-2 已通過複驗。依複驗報告待修第 1 項，熱點圖在初始畫面與每次檢測開始時隱藏，僅在本次請求的疊圖成功解碼後顯示。錯誤時保留中文訊息。
 
 隔離 Chrome 實測上傳 256 × 256 全灰 PNG。等待回應期間熱點圖已隱藏，收到 422 後顯示樣板不符訊息；熱點圖的計算樣式為 display: none，沒有顯示框、破圖圖示或替代文字。點選內建「刮痕」後，錯誤訊息消失，熱點圖重新顯示且解碼尺寸為 256 × 256，瀏覽器未回報 JavaScript 錯誤。專案 venv 執行 `python -m pytest` 得 `30 passed in 19.36s`。公開前版本標籤為 m2-final，遠端 CI 僅 CI，未驗證。
+
+## 推送後 CI 修正
+
+首次公開版本的 CI run 48504424994 在 Ubuntu 通過，Windows 在列印評估報告時因 cp1252 無法編碼中文字而退出 1。本機以 cp1252 管線在舊版重現 UnicodeEncodeError。評估報告檔原本即使用 UTF-8。
+
+- aoi.evaluate、aoi.detect 與 scripts/demo.py 在指令進入點將 stdout 及 stderr 設為 UTF-8。啟動器收集 Uvicorn 子程序日誌時，寫入端與讀取端同用 UTF-8。aoi.generate 的正常輸出只有 ASCII 的 seed 與張數。
+- 新增子行程回歸測試，使用暫存資料與 PYTHONIOENCODING=cp1252 執行完整評估指令，核對結束碼、UTF-8 中文標題及 stdout 與檔案的逐行內容。actions/checkout 和 actions/setup-python 均升至 v6，官方 action.yml 宣告使用 node24。
+- 本機 Windows 執行 python -m pytest，結果為 31 passed in 24.69s。另設 PYTHONIOENCODING=cp1252，以管線執行 python -m aoi.evaluate --output data/ci-check.md，退出 0；輸出「合成影像測試集評估」，192 張中 NG 偵出 130/144、OK 誤判 0/48，中位數 2.903 ms、P95 4.020 ms。已核對中文輸出與報告一致，並測過同一編碼下的單張 NG JSON 和啟動器中文埠佔用提示。
+- 修訂標籤為 m2-ci-fix。新版本 Windows／Ubuntu 的遠端 CI 結果待 Claude Code 獨立確認。
